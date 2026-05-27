@@ -1,0 +1,16 @@
+{
+  "name": "TEMPLATE_NAME",
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "mcpx dev",
+    "build": "mcpx build"
+  },
+  "dependencies": {
+    "mcpx": "latest"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "@types/node": "^22.0.0"
+  }
+}
