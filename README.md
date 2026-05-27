@@ -4,22 +4,24 @@
 
 > Next.js for MCP — a framework on top of the Model Context Protocol that prioritizes developer experience.
 
+[English](./README.md) | [中文](./README_CN.md)
+
 ```bash
 npm install mcpx-framework
 ```
 
 ## Why MCPX?
 
-The official MCP SDK requires you to manage transports, handle JSON-RPC, and write repetitive boilerplate for every tool. MCPX reduces all of that to a single function per tool.
+The official MCP SDK requires managing transports, handling JSON-RPC, importing Zod, and writing repetitive boilerplate for every tool. MCPX reduces all of that to a single function per tool.
 
-### Without MCPX (raw MCP SDK — ~40 lines)
+### Without MCPX (raw MCP SDK — 42 lines)
 
 ```ts
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const server = new McpServer({ name: 'my-tools', version: '1.0.0' });
+const server = new McpServer({ name: 'my-server', version: '1.0.0' });
 
 server.tool(
   'add',
@@ -43,12 +45,12 @@ const transport = new StdioServerTransport();
 await server.connect(transport);
 ```
 
-### With MCPX (~15 lines)
+### With MCPX (17 lines)
 
 ```ts
 import { mcpx } from 'mcpx-framework';
 
-const server = mcpx({ name: 'my-tools', version: '1.0.0' });
+const server = mcpx({ name: 'my-server', version: '1.0.0' });
 
 server
   .tool({
@@ -67,29 +69,29 @@ server
 server.start();
 ```
 
-**70% less code. Zero protocol knowledge required. No Zod imports.**
+**60% less code. Zero protocol knowledge. No Zod imports. Full type inference.**
 
 ## Quick Start
 
 ```bash
-# Create a new MCP server project
-npx mcpx init my-mcp
-cd my-mcp
+# Scaffold a new project
+npx mcpx init my-server
+cd my-server
 npm install
 
-# Start developing with hot reload
+# Dev mode with hot reload
 npx mcpx dev
 ```
 
-Your MCP server is now running. Add it to Claude:
+Your MCP server is ready. Connect it to Claude:
 
 ```json
 {
   "mcpServers": {
-    "my-mcp": {
+    "my-server": {
       "command": "node",
       "args": ["dist/index.js"],
-      "cwd": "/path/to/my-mcp"
+      "cwd": "/path/to/my-server"
     }
   }
 }
@@ -97,46 +99,17 @@ Your MCP server is now running. Add it to Claude:
 
 ## Examples
 
-### Calculator (minimal — 2 tools, 20 lines)
-
-```ts
-import { mcpx } from 'mcpx-framework';
-
-const server = mcpx({ name: 'calculator', version: '0.1.0' });
-
-server
-  .tool({
-    name: 'add',
-    description: 'Add two numbers',
-    parameters: { a: { type: 'number' }, b: { type: 'number' } },
-    handler: async ({ a, b }) => `${a} + ${b} = ${a + b}`,
-  })
-  .tool({
-    name: 'multiply',
-    description: 'Multiply two numbers',
-    parameters: { a: { type: 'number' }, b: { type: 'number' } },
-    handler: async ({ a, b }) => `${a} × ${b} = ${a * b}`,
-  });
-
-server.start();
-```
-
-### GitHub API (2 tools, 40 lines)
-
-Search repositories and get issues — see [examples/github.ts](examples/github.ts).
-
-### Filesystem (3 tools, 50 lines)
-
-Read, write, and list local files — see [examples/filesystem.ts](examples/filesystem.ts).
-
-### Web Fetch (2 tools, 60 lines)
-
-Fetch URLs and inspect HTTP headers — see [examples/web-fetch.ts](examples/web-fetch.ts).
+| Example | Tools | Description |
+|---|---|---|
+| [Calculator](examples/calculator.ts) | 2 | `add`, `multiply` — minimal hello-world |
+| [Filesystem](examples/filesystem.ts) | 3 | `read_file`, `write_file`, `list_dir` |
+| [GitHub](examples/github.ts) | 2 | `search_repos`, `get_issue` |
+| [Web Fetch](examples/web-fetch.ts) | 2 | `fetch_url`, `fetch_headers` |
 
 ## CLI
 
 ```bash
-mcpx init [name]     # Scaffold a new MCP server
+mcpx init [name]     # Scaffold a new project
 mcpx dev             # Hot-reload dev mode (watches src/, auto-restarts)
 mcpx build           # Production build → dist/
 ```
@@ -145,40 +118,40 @@ mcpx build           # Production build → dist/
 
 ### `mcpx(options)`
 
-Creates a new MCP server instance.
+Create a new MCP server instance.
 
 ```ts
 const server = mcpx({
   name: 'my-server',     // Required — displayed in Claude
-  version: '1.0.0',      // Required — semver
-  description: '...',    // Optional — shown in Claude's tool list
+  version: '1.0.0',      // Required
+  description: '...',    // Optional
 });
 ```
 
 ### `server.tool(definition)`
 
-Register a tool. Returns the server instance for chaining.
+Register a tool. Returns the instance for chaining.
 
 ```ts
 server.tool({
-  name: 'do_thing',              // Unique tool name (snake_case recommended)
-  description: 'Does a thing',    // Shown to Claude — be specific
-  parameters: {                    // Input schema
+  name: 'do_thing',              // snake_case recommended
+  description: 'Does a thing',    // Be specific — Claude reads this
+  parameters: {
     input: {
       type: 'string',             // string | number | boolean | array | object
-      description: 'The input',   // Optional — helps Claude understand
+      description: 'The input',   // Optional
       required: false,            // Optional — defaults to true
     },
   },
-  handler: async (params) => {    // Your logic here
-    return 'done';                // Return string, object, or CallToolResult
+  handler: async ({ input }) => {
+    return 'done';                // string | object | CallToolResult
   },
 });
 ```
 
 ### `server.resource(definition)`
 
-Register a resource (exposes data to Claude as contextual content).
+Expose data to Claude as contextual content.
 
 ```ts
 server.resource({
@@ -187,14 +160,12 @@ server.resource({
   uri: 'config://app',           // Optional — auto-generated if omitted
   handler: async () => ({
     content: JSON.stringify(config),
-    mimeType: 'application/json', // Optional — defaults to text/plain
+    mimeType: 'application/json',
   }),
 });
 ```
 
-### Return values
-
-Handlers can return any of these:
+### Return Values
 
 | Return type | Result |
 |---|---|
@@ -202,13 +173,11 @@ Handlers can return any of these:
 | `object` / `array` | JSON-stringified (pretty-printed) |
 | `{ content: [...] }` | Passed through as raw MCP content |
 
+If a handler throws, the error message is automatically returned as an MCP error result — no silent failures.
+
 ### `server.start()`
 
-Starts the server via stdio transport (standard MCP). Call this once, at the end.
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=Kasyou/mcpx-framework&type=Date)](https://star-history.com/#Kasyou/mcpx-framework&Date)
+Starts the server via stdio transport. Call once, at the end.
 
 ## License
 
