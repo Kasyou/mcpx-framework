@@ -1,4 +1,4 @@
-import { mcpx } from 'mcpx';
+import { mcpx } from 'mcpx-framework';
 
 const server = mcpx({
   name: 'TEMPLATE_NAME',

@@ -7,7 +7,7 @@
     "build": "mcpx build"
   },
   "dependencies": {
-    "mcpx": "latest"
+    "mcpx-framework": "latest"
   },
   "devDependencies": {
     "typescript": "^5.8.0",

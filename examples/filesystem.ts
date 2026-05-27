@@ -1,4 +1,4 @@
-import { mcpx } from 'mcpx';
+import { mcpx } from 'mcpx-framework';
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 

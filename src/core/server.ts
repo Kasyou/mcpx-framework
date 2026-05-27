@@ -1,6 +1,52 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import type { McpxInstance, McpxOptions, McpxTool, McpxResource } from './types.js';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod';
+import type { McpxInstance, McpxOptions, McpxTool, McpxResource, ToolParameter } from './types.js';
+
+function toZodSchema(params: Record<string, ToolParameter>): Record<string, z.ZodTypeAny> {
+  const shape: Record<string, z.ZodTypeAny> = {};
+  for (const [key, def] of Object.entries(params)) {
+    let schema: z.ZodTypeAny;
+    switch (def.type) {
+      case 'string':
+        schema = z.string();
+        break;
+      case 'number':
+        schema = z.number();
+        break;
+      case 'boolean':
+        schema = z.boolean();
+        break;
+      case 'array':
+        schema = def.items ? z.array(toZodItem(def.items)) : z.array(z.unknown());
+        break;
+      case 'object':
+        schema = z.record(z.string(), z.unknown());
+        break;
+      default:
+        schema = z.unknown();
+    }
+    if (def.description) {
+      schema = schema.describe(def.description);
+    }
+    shape[key] = def.required === false ? schema.optional() : schema;
+  }
+  return shape;
+}
+
+function toZodItem(def: ToolParameter): z.ZodTypeAny {
+  switch (def.type) {
+    case 'string':
+      return z.string();
+    case 'number':
+      return z.number();
+    case 'boolean':
+      return z.boolean();
+    default:
+      return z.unknown();
+  }
+}
 
 export function mcpx(options: McpxOptions): McpxInstance {
   const server = new McpServer({
@@ -9,19 +55,37 @@ export function mcpx(options: McpxOptions): McpxInstance {
   });
 
   const instance: McpxInstance = {
-    tool(def: McpxTool): McpxInstance {
-      server.tool(def.name, def.description, def.parameters, async (params) => {
-        const result = await def.handler(params as any);
-        if (typeof result === 'string') {
-          return { content: [{ type: 'text', text: result }] };
+    tool<P extends Record<string, ToolParameter>>(def: McpxTool<P>): McpxInstance {
+      const paramKeys = Object.keys(def.parameters);
+      const zodSchema = paramKeys.length > 0 ? toZodSchema(def.parameters) : undefined;
+
+      const callback = async (args: any) => {
+        try {
+          const result = await def.handler(args);
+          if (typeof result === 'string') {
+            return { content: [{ type: 'text' as const, text: result }] };
+          }
+          if (result && typeof result === 'object' && 'content' in result) {
+            return result as CallToolResult;
+          }
+          return {
+            content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          };
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          return {
+            isError: true,
+            content: [{ type: 'text' as const, text: message }],
+          };
         }
-        if (result && typeof result === 'object' && 'content' in result) {
-          return result as any;
-        }
-        return {
-          content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
-        };
-      });
+      };
+
+      if (zodSchema) {
+        server.tool(def.name, def.description, zodSchema, callback as any);
+      } else {
+        server.tool(def.name, def.description, callback as any);
+      }
+
       return instance;
     },
 
@@ -39,7 +103,7 @@ export function mcpx(options: McpxOptions): McpxInstance {
     },
 
     getServer() {
-      return (server as any).server || server;
+      return server.server;
     },
   };
 
