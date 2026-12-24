@@ -4,7 +4,7 @@
 
 > MCP 生态的 Next.js —— 在 Model Context Protocol 之上，将开发者体验放在首位的框架。
 
-[English](./README.md) | [中文](./README_CN.md)
+[English](README.md) | [中文](README_CN.md) | [日本語](README_JA.md)
 
 ```bash
 npm install mcpx-framework
@@ -180,6 +180,10 @@ handler 抛出异常时，框架自动捕获并返回标准 MCP 错误结果—�
 ### `server.start()`
 
 通过 stdio 传输启动服务器。链式调用的最后一步。
+
+## 故障排查
+
+遇到问题？查看 [docs/troubleshooting_CN.md](docs/troubleshooting_CN.md)，了解 CLI、schema 校验、ESM、stdio 和 Windows 常见问题的解决方法。
 
 ## License
 

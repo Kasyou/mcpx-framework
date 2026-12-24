@@ -4,7 +4,7 @@
 
 > Next.js for MCP — a framework on top of the Model Context Protocol that prioritizes developer experience.
 
-[English](./README.md) | [中文](./README_CN.md)
+[English](README.md) | [中文](README_CN.md) | [日本語](README_JA.md)
 
 ```bash
 npm install mcpx-framework
@@ -178,6 +178,10 @@ If a handler throws, the error message is automatically returned as an MCP error
 ### `server.start()`
 
 Starts the server via stdio transport. Call once, at the end.
+
+## Troubleshooting
+
+Hit an issue? See [docs/troubleshooting.md](docs/troubleshooting.md) for CLI, schema validation, ESM, stdio, and Windows fixes.
 
 ## License
 
